@@ -11,6 +11,12 @@ Ready-to-run **pay-per-event** Apify Actors with **platform compute included** a
 | 3 | [Polymarket Live Odds, Volume & Arbitrage Scraper](https://apify.com/mehdad-datalabs/polymarket-live-odds-volume-arbitrage-prediction-api) | $1.00 to $0.70 / 1k | ~5,000 markets free/mo |
 | 4 | [Y Combinator (YC) Startups & Founders B2B Lead Scraper](https://apify.com/mehdad-datalabs/y-combinator-yc-startup-directory-b2b-lead-scraper) | $1.50 to $1.05 / 1k | ~3,330 startups free/mo |
 | 5 | [Greenhouse & Lever Jobs Scraper & Hiring Intent API](https://apify.com/mehdad-datalabs/greenhouse-lever-tech-jobs-hiring-intent-b2b-scraper) | $1.20 to $0.84 / 1k | ~4,160 jobs free/mo |
+| 6 | [ClinicalTrials.gov Scraper & Biotech Catalyst API](https://apify.com/mehdad-datalabs/clinical-trials-biotech-catalyst-cro-b2b-lead-scraper) | $1.20 to $0.84 / 1k | ~4,160 trials free/mo |
+| 7 | [US Pharmacy, Clinical Lab & Medical Supply B2B Lead Scraper](https://apify.com/mehdad-datalabs/us-pharmacy-medical-lab-dme-b2b-lead-scraper) | $1.50 to $1.05 / 1k | ~3,330 leads free/mo |
+| 8 | [CFPB Bank & Fintech Consumer Complaints Scraper API](https://apify.com/mehdad-datalabs/cfpb-fintech-bank-consumer-complaint-b2b-scraper) | $1.20 to $0.84 / 1k | ~4,160 complaints free/mo |
+| 9 | [AI & Biotech Research Scientist & Lab B2B Lead Scraper](https://apify.com/mehdad-datalabs/ai-biotech-research-scientist-lab-b2b-lead-scraper) | $1.50 to $1.05 / 1k | ~3,330 leads free/mo |
+| 10 | [Bug Bounty Programs & Security Scope Scraper API](https://apify.com/mehdad-datalabs/bug-bounty-programs-security-scope-scraper) | $1.00 to $0.70 / 1k | ~5,000 programs free/mo |
+| 11 | [Civitai AI Models, LoRAs & Checkpoints Scraper API](https://apify.com/mehdad-datalabs/civitai-ai-models-lora-checkpoints-scraper) | $0.80 to $0.56 / 1k | ~6,250 models free/mo |
 
 ## Python Quick Start
 
