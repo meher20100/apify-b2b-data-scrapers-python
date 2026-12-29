@@ -1,1 +1,592 @@
-
+{
+  "name": "Monitor Shopify Competitor Pricing, Stock & Alerts (Apify + OpenAI + Sheets + Gmail)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify Competitor Price & Stock Monitor (v2)\nAutomated daily monitor with **stateful SKU diffing**, **3-way alert routing**, **AI pricing brief**, and **retry/error alerts**.\n\n### Apify Actor & Pricing (Compute Included)\n- Actor: `mehdad-datalabs/shopify-store-spy-product-catalog-price-b2b-scraper`\n- Pricing: **$0.00005 start fee** + **$0.80 / 1,000 products** (Free) down to **$0.56 / 1,000** (Business)\n- Apify's **$5 monthly free credit** scrapes **~6,250 products/month**\n\n### Resources\n- Store Page: https://apify.com/mehdad-datalabs/shopify-store-spy-product-catalog-price-b2b-scraper\n- Python & API Examples: https://github.com/meher20100/apify-b2b-data-scrapers-python",
+        "height": 320,
+        "width": 460,
+        "color": 4
+      },
+      "id": "e6727760-8004-4963-951d-6047ae2b28c0",
+      "name": "Sticky - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Quick Setup (3 Steps)\n1. **Apify API Token:** Add an HTTP Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) on the **Fetch Shopify Catalog (Apify)** node.\n2. **Google Sheets:** Create 1 spreadsheet with 3 tabs:\n   - `Current_Snapshot` (columns: `sku_key`, `store`, `title`, `variant`, `price`, `available`, `url`, `updated_at`)\n   - `Alerts_Log` (same + `previous_price`, `price_diff_pct`, `change_type`, `ai_summary`)\n   - `Minor_Changes` (same + `previous_price`, `price_diff_pct`, `change_type`)\n3. **OpenAI & Gmail:** Connect your credentials on the **AI Pricing Brief**, **Send Urgent Alert**, and **Send Error Alert** nodes. Update `competitorDomains` in **Config**.",
+        "height": 280,
+        "width": 460,
+        "color": 5
+      },
+      "id": "aea5bf00-fa8b-4707-b48d-08ba55680849",
+      "name": "Sticky - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stateful Diff & Deduplication\n- Reads the last saved snapshot from Google Sheets **before** alerting.\n- Compares every live SKU/variant against its stored price and stock status.\n- Tags each row: `PRICE_DROP`, `PRICE_INCREASE`, `OUT_OF_STOCK`, `BACK_IN_STOCK`, `NEW`, or `UNCHANGED`.\n- Drops `UNCHANGED` rows so you never get spam alerts.",
+        "height": 220,
+        "width": 380,
+        "color": 6
+      },
+      "id": "a59d833c-bfee-49b7-aec7-d0bf4750fcdf",
+      "name": "Sticky - Diff Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3-Way Routing + Fault Tolerance\n- **Apify HTTP node** retries up to 3 times on network hiccups and sends unrecoverable errors to **Send Error Alert (Gmail)**.\n- **Branch 1 (High Priority):** Price drops >= threshold OR stockout/restock -> AI summary + Gmail alert + `Alerts_Log`.\n- **Branch 2 (Minor Change):** Small price moves / new SKUs -> `Minor_Changes` tab.\n- **Branch 3 (All Live Rows):** Updates `Current_Snapshot` tab for tomorrow's diff.",
+        "height": 240,
+        "width": 420,
+        "color": 3
+      },
+      "id": "f11c8d55-1f10-4dad-a6fe-be09bb2cc6bc",
+      "name": "Sticky - Routing & Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "06e0370b-29e9-47af-b887-f8122c64506e",
+      "name": "Daily 08:00 Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0c615a62-cb71-4704-9d05-399df8dda8ff",
+      "name": "Manual Test Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e735624-97e6-4ea0-a695-9b7f2baff93f",
+              "name": "competitorDomains",
+              "value": "allbirds.com,kyliecosmetics.com",
+              "type": "string"
+            },
+            {
+              "id": "ec8b957e-c5ef-4b3f-a60d-853ea60d526e",
+              "name": "maxProductsPerStore",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "d7ee57bc-6fa9-4a5e-9f6a-bc2ba7c96194",
+              "name": "priceDropAlertPct",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "f7b8bed7-3635-423b-93ad-86721ba73238",
+              "name": "alertEmail",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "404d7379-00fd-44c4-82b4-e31e6ed8b43c",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Current_Snapshot",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "c56bc4cf-a610-4d5e-8bfa-1c7e513a25d6",
+      "name": "Read Previous Snapshot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        340
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/mehdad-datalabs~shopify-store-spy-product-catalog-price-b2b-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ storeUrls: $node['Config'].json.competitorDomains.split(',').map(d => d.trim()).filter(Boolean), maxItems: $node['Config'].json.maxProductsPerStore }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "5b8f7f7c-4f40-455b-8fa7-e2b0561fc38e",
+      "name": "Fetch Shopify Catalog (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node['Config'].json.alertEmail }}",
+        "subject": "[n8n Alert] Shopify Price Monitor Failed",
+        "message": "=The Apify Shopify scraper failed after 3 retries.\n\nError: {{ $json.error?.message || $json.message || 'Unknown error' }}\nTime: {{ $now.toISO() }}\n\nCheck your Apify token, actor input, and quota.",
+        "options": {}
+      },
+      "id": "e26fca77-9d11-473f-921f-efc28f45eb38",
+      "name": "Send Error Alert (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $('Config').first().json;\nconst threshold = Number(config.priceDropAlertPct || 10);\nconst prevRows = $('Read Previous Snapshot').all().map(i => i.json).filter(r => r.sku_key);\nconst prevMap = new Map();\nfor (const row of prevRows) {\n  prevMap.set(String(row.sku_key), row);\n}\n\nconst liveItems = $('Fetch Shopify Catalog (Apify)').all().map(i => i.json);\nconst nowIso = new Date().toISOString();\nconst out = [];\n\nfor (const item of liveItems) {\n  const store = item.store || item.domain || item.shopDomain || 'unknown';\n  const title = item.title || item.productTitle || '';\n  const variant = item.variantTitle || item.variant || 'Default';\n  const url = item.url || item.productUrl || '';\n  const skuKey = String(item.sku || item.variantId || `${store}::${title}::${variant}`);\n  const currentPrice = Number(item.price ?? item.priceMin ?? 0);\n  const available = Boolean(item.available ?? item.inStock ?? true);\n\n  const prev = prevMap.get(skuKey);\n  let changeType = 'UNCHANGED';\n  let previousPrice = prev ? Number(prev.price ?? 0) : null;\n  let priceDiffPct = 0;\n  let priority = 'NONE';\n\n  if (!prev) {\n    changeType = 'NEW';\n    priority = 'MINOR';\n  } else {\n    if (previousPrice > 0 && currentPrice !== previousPrice) {\n      priceDiffPct = Number((((currentPrice - previousPrice) / previousPrice) * 100).toFixed(2));\n      if (priceDiffPct <= -threshold) {\n        changeType = 'PRICE_DROP';\n        priority = 'HIGH';\n      } else if (currentPrice < previousPrice) {\n        changeType = 'PRICE_DROP';\n        priority = 'MINOR';\n      } else {\n        changeType = 'PRICE_INCREASE';\n        priority = priceDiffPct >= threshold ? 'HIGH' : 'MINOR';\n      }\n    } else if (String(prev.available) !== String(available)) {\n      changeType = available ? 'BACK_IN_STOCK' : 'OUT_OF_STOCK';\n      priority = 'HIGH';\n    }\n  }\n\n  out.push({\n    json: {\n      sku_key: skuKey,\n      store,\n      title,\n      variant,\n      price: currentPrice,\n      previous_price: previousPrice,\n      price_diff_pct: priceDiffPct,\n      available,\n      change_type: changeType,\n      priority,\n      url,\n      updated_at: nowIso,\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "98c370ae-8941-43ad-94fa-b9c5cf1ea81e",
+      "name": "Diff Live vs Snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d73afad3-240a-400f-ae26-bb5dbd41bb64",
+              "leftValue": "={{ $json.change_type }}",
+              "rightValue": "UNCHANGED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b04d3140-9da1-423e-830e-8b21ba6d96a2",
+      "name": "Has Changes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "48413778-8748-428d-968b-457a0cd089ca",
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "HIGH",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "High Priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c2eb9070-92de-4f17-83b4-3158b1ba7bb7",
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "MINOR",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Minor Change"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "745a41d2-6a42-4b3b-a59d-62304cce1b61",
+      "name": "Route by Priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1260,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Write a concise 2-sentence e-commerce pricing alert for a store owner. Explain what changed and one immediate action to consider.\n\nStore: {{ $json.store }}\nProduct: {{ $json.title }} ({{ $json.variant }})\nChange: {{ $json.change_type }}\nPrevious price: ${{ $json.previous_price }}\nCurrent price: ${{ $json.price }} ({{ $json.price_diff_pct }}%)\nIn stock: {{ $json.available }}\nURL: {{ $json.url }}",
+              "role": "user"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "6c7f12f6-0a2b-4985-a54c-0445e9513721",
+      "name": "AI Pricing Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1520,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node['Config'].json.alertEmail }}",
+        "subject": "=[Price Alert] {{ $('Route by Priority').item.json.change_type }} on {{ $('Route by Priority').item.json.store }}",
+        "message": "={{ $json.message?.content || $json.text }}\n\nProduct: {{ $('Route by Priority').item.json.title }}\nPrevious: ${{ $('Route by Priority').item.json.previous_price }} -> Current: ${{ $('Route by Priority').item.json.price }} ({{ $('Route by Priority').item.json.price_diff_pct }}%)\nLink: {{ $('Route by Priority').item.json.url }}",
+        "options": {}
+      },
+      "id": "1fa2936a-acc4-4fb5-bdd7-2daf045c49bf",
+      "name": "Send Urgent Alert (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1780,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Alerts_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "f41b00d4-7d1c-4a88-a310-3bf90991dc5e",
+      "name": "Log High Priority Alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1780,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Minor_Changes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "72df2964-9623-40b6-b71d-16c5e1d4c6d5",
+      "name": "Log Minor Change",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Current_Snapshot",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "sku_key"
+          ],
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "cafe12ac-c0ce-4d66-b01a-bec9429fc520",
+      "name": "Update Current Snapshot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1020,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 08:00 Schedule": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Shopify Catalog (Apify)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Previous Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Shopify Catalog (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Diff Live vs Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Alert (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Previous Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Diff Live vs Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff Live vs Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Has Changes?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Current Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Changes?": {
+      "main": [
+        [
+          {
+            "node": "Route by Priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Route by Priority": {
+      "main": [
+        [
+          {
+            "node": "AI Pricing Brief",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log High Priority Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Minor Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Pricing Brief": {
+      "main": [
+        [
+          {
+            "node": "Send Urgent Alert (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

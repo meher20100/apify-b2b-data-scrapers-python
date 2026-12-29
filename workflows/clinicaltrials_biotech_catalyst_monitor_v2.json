@@ -1,0 +1,587 @@
+{
+  "name": "Monitor ClinicalTrials.gov Catalysts & Trials (Apify + OpenAI + Slack + Gmail + Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ClinicalTrials.gov Biotech Catalyst Monitor (v2)\nWeekly intelligence pipeline with **NCT ID diffing**, **Phase 3 priority branching**, **AI catalyst summary**, **Slack/Gmail alerts**, and **retry/error handling**.\n\n### Apify Actor & Pricing (Compute Included)\n- Actor: `mehdad-datalabs/clinical-trials-biotech-catalyst-cro-b2b-lead-scraper`\n- Pricing: **$0.00005 start fee** + **$1.20 / 1,000 trials** (Free) down to **$0.84 / 1,000** (Business)\n- Apify's **$5 monthly free credit** extracts **~4,160 trials/month**\n\n### Resources\n- Store Page: https://apify.com/mehdad-datalabs/clinical-trials-biotech-catalyst-cro-b2b-lead-scraper\n- Python & API Examples: https://github.com/meher20100/apify-b2b-data-scrapers-python",
+        "height": 320,
+        "width": 460,
+        "color": 4
+      },
+      "id": "e192663e-c137-4ad1-ba6b-e959755ff082",
+      "name": "Sticky - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Quick Setup (3 Steps)\n1. **Apify API Token:** Add an HTTP Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) on **Fetch Clinical Trials (Apify)**.\n2. **Google Sheets:** Create 1 spreadsheet with 2 tabs:\n   - `Trials_Tracker` (`nct_id`, `title`, `sponsor`, `phases`, `status`, `primary_completion`, `change_type`, `updated_at`)\n   - `Catalyst_Alerts` (same + `priority`, `ai_brief`)\n3. **OpenAI, Slack & Gmail:** Connect credentials and customize `condition` and `maxTrials` in **Config**.",
+        "height": 260,
+        "width": 460,
+        "color": 5
+      },
+      "id": "d6eba1c2-9648-4bbf-a179-cb7fce7e1705",
+      "name": "Sticky - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## NCT ID Diff & Change Detection\n- Compares every fetched trial against `Trials_Tracker` by `nct_id`.\n- Detects: `NEW_TRIAL`, `STATUS_CHANGE`, `DATE_SHIFT`, and skips `UNCHANGED` rows.\n- Flags **Phase 3** updates and recruiting/completion changes as `HIGH` priority catalysts.",
+        "height": 220,
+        "width": 380,
+        "color": 6
+      },
+      "id": "03b32c48-065c-4a8e-aba9-722bbd0f5e8e",
+      "name": "Sticky - Diff Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branching + Fault Tolerance\n- **Apify HTTP node** retries up to 3 times and routes fatal errors to **Send Error Alert (Gmail)**.\n- **High Priority Catalysts (Phase 3 / status shifts):** AI brief -> Slack channel alert + Gmail digest + `Catalyst_Alerts` sheet.\n- **Standard Updates:** Logged cleanly into `Trials_Tracker` with `appendOrUpdate` on `nct_id`.",
+        "height": 220,
+        "width": 420,
+        "color": 3
+      },
+      "id": "12a120c6-b5ff-4099-b5cb-b5d8debc33e1",
+      "name": "Sticky - Routing & Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "338df3ce-25c7-4a75-a4d3-cf61750946c2",
+      "name": "Weekly Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0e21d9a7-567b-4108-bc62-9ade04cf6453",
+      "name": "Manual Test Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d67bbd5-c4b0-4301-aaef-d5f6129d4447",
+              "name": "condition",
+              "value": "oncology",
+              "type": "string"
+            },
+            {
+              "id": "a674d634-73fd-4fb7-980a-12736f9a049c",
+              "name": "maxTrials",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "c0e29b27-f512-4fa3-86f7-9b1eefe9400d",
+              "name": "alertEmail",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "ca3150a8-f3d7-4e71-b2b0-65f62dd5dd14",
+              "name": "slackChannel",
+              "value": "#biotech-catalysts",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "24bef974-e5d8-4f62-ad61-4b4c6da2aceb",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Trials_Tracker",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "aa072d02-5f90-4802-8f2f-2f6fe10af911",
+      "name": "Read Seen Trials",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        340
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/mehdad-datalabs~clinical-trials-biotech-catalyst-cro-b2b-lead-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $node['Config'].json.condition, maxResults: $node['Config'].json.maxTrials }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ff69abca-e4ba-4d90-b8b9-9ee57cce9fe7",
+      "name": "Fetch Clinical Trials (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node['Config'].json.alertEmail }}",
+        "subject": "[n8n Alert] ClinicalTrials.gov Monitor Failed",
+        "message": "=The ClinicalTrials.gov Apify Actor failed after 3 retries.\n\nError: {{ $json.error?.message || $json.message || 'Unknown error' }}\nTime: {{ $now.toISO() }}",
+        "options": {}
+      },
+      "id": "468f13f6-50d6-4bdc-b8d1-76b064ab3562",
+      "name": "Send Error Alert (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seenRows = $('Read Seen Trials').all().map(i => i.json).filter(r => r.nct_id);\nconst seenMap = new Map();\nfor (const row of seenRows) {\n  seenMap.set(String(row.nct_id), row);\n}\n\nconst liveTrials = $('Fetch Clinical Trials (Apify)').all().map(i => i.json);\nconst nowIso = new Date().toISOString();\nconst out = [];\n\nfor (const t of liveTrials) {\n  const nctId = String(t.nctId || t.id || '');\n  if (!nctId) continue;\n  const title = t.briefTitle || t.title || '';\n  const sponsor = t.leadSponsorName || t.sponsor || 'Unknown';\n  const phases = Array.isArray(t.phases) ? t.phases.join(', ') : String(t.phases || '');\n  const status = t.overallStatus || t.status || '';\n  const primaryCompletion = t.primaryCompletionDate || '';\n  const enrollment = t.enrollmentCount ?? t.enrollment ?? '';\n\n  const prev = seenMap.get(nctId);\n  let changeType = 'UNCHANGED';\n  if (!prev) {\n    changeType = 'NEW_TRIAL';\n  } else if (String(prev.status || '') !== String(status)) {\n    changeType = 'STATUS_CHANGE';\n  } else if (String(prev.primary_completion || '') !== String(primaryCompletion)) {\n    changeType = 'DATE_SHIFT';\n  }\n\n  const isPhase3 = /phase\\s*3/i.test(phases);\n  const priority = (changeType !== 'UNCHANGED' && (isPhase3 || changeType === 'STATUS_CHANGE')) ? 'HIGH' : (changeType !== 'UNCHANGED' ? 'NORMAL' : 'NONE');\n\n  out.push({\n    json: {\n      nct_id: nctId,\n      title,\n      sponsor,\n      phases,\n      status,\n      primary_completion: primaryCompletion,\n      enrollment,\n      change_type: changeType,\n      priority,\n      updated_at: nowIso,\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "7d7c455a-23fb-4c3c-a59a-7c02dda406d0",
+      "name": "Diff Trials by NCT ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d1be639a-e586-438b-b857-b80d442c2431",
+              "leftValue": "={{ $json.change_type }}",
+              "rightValue": "UNCHANGED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "72feb991-8cf8-4414-942e-790d0a3bd8f3",
+      "name": "Any New or Changed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "e2167736-af23-4bb3-a17a-f423ef1f7ade",
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "HIGH",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "High Catalyst"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "46565c49-1958-4674-b05e-d439733850d7",
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "NORMAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Standard Update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73c4603d-982a-40f7-a2cf-f66681e1a283",
+      "name": "Route by Catalyst Priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1260,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize this clinical trial update in 3 concise bullets for a biotech analyst or CRO sales team (what changed, sponsor/phase, and why it matters).\n\nNCT ID: {{ $json.nct_id }}\nTitle: {{ $json.title }}\nSponsor: {{ $json.sponsor }}\nPhases: {{ $json.phases }}\nStatus: {{ $json.status }}\nPrimary Completion: {{ $json.primary_completion }}\nChange Type: {{ $json.change_type }}",
+              "role": "user"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "fe234108-900e-4a11-a807-7178e5fd48c6",
+      "name": "AI Catalyst Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1520,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $node['Config'].json.slackChannel }}",
+          "mode": "name"
+        },
+        "text": "=*Biotech Catalyst Alert ({{ $('Route by Catalyst Priority').item.json.change_type }})*\n*{{ $('Route by Catalyst Priority').item.json.nct_id }}* | {{ $('Route by Catalyst Priority').item.json.sponsor }} ({{ $('Route by Catalyst Priority').item.json.phases }})\n{{ $json.message?.content || $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "f0f5efe0-01fe-41d8-92d7-5d23f22e2580",
+      "name": "Post Catalyst Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node['Config'].json.alertEmail }}",
+        "subject": "=[Clinical Trial Catalyst] {{ $('Route by Catalyst Priority').item.json.nct_id }} - {{ $('Route by Catalyst Priority').item.json.sponsor }}",
+        "message": "={{ $json.message?.content || $json.text }}\n\nNCT ID: {{ $('Route by Catalyst Priority').item.json.nct_id }}\nStatus: {{ $('Route by Catalyst Priority').item.json.status }}\nPrimary Completion: {{ $('Route by Catalyst Priority').item.json.primary_completion }}",
+        "options": {}
+      },
+      "id": "ffc737ac-5206-4a0c-93af-3e875767c008",
+      "name": "Send Catalyst Digest (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1780,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalyst_Alerts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "95315f89-8025-4f49-b1e7-39cc40f4f063",
+      "name": "Log Catalyst Alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1520,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Trials_Tracker",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "nct_id"
+          ],
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "860ae279-02eb-4a8c-bb6d-73b716f19167",
+      "name": "Update Trials Tracker",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1020,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Clinical Trials (Apify)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Seen Trials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Clinical Trials (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Diff Trials by NCT ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Alert (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Seen Trials": {
+      "main": [
+        [
+          {
+            "node": "Diff Trials by NCT ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff Trials by NCT ID": {
+      "main": [
+        [
+          {
+            "node": "Any New or Changed?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Trials Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any New or Changed?": {
+      "main": [
+        [
+          {
+            "node": "Route by Catalyst Priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Route by Catalyst Priority": {
+      "main": [
+        [
+          {
+            "node": "AI Catalyst Brief",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Catalyst Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Catalyst Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Catalyst Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Catalyst Alert (Slack)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Catalyst Digest (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
